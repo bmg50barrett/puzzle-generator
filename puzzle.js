@@ -1,5 +1,5 @@
 /*
- * Puzzle Generator engine: the puzzle tables and the roll rules, with no page.
+ * Puzzle Maker engine: the puzzle tables and the roll rules, with no page.
  * Browser: <script src="puzzle.js"></script>, then window.Puzzle. Node: const Puzzle = require("./puzzle.js").
  * index.html uses this file, so a roll here and a roll on the page with the same seed are the same puzzle.
  *
@@ -503,7 +503,7 @@ function reroll(o, part) {
 
 // ---------- links ----------
 const LINK_KEYS = { level: 'lv', setting: 'st', reward: 'rw', mechanism: 'mc', chances: 'ch', chokepoint: 'cp' };
-function linkHash(o) { // the page's #... part, which replays this puzzle on the Puzzle Generator page
+function linkHash(o) { // the page's #... part, which replays this puzzle on the Puzzle Maker page
   const q = new URLSearchParams({ v: LINK_VERSION, s: o.seed });
   for (const [k, short] of Object.entries(LINK_KEYS)) q.set(short, k === 'chokepoint' ? (o.p[k] ? '1' : '0') : String(o.p[k]));
   const r = PARTS.map(k => o.rerolls[k] || 0);

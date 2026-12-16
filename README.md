@@ -1,4 +1,4 @@
-# Puzzle Generator
+# Puzzle Maker
 
 A one-page random puzzle generator for D&D 5.5e. Open `index.html` in a browser. The tables and roll rules are in `puzzle.js`, which the page loads; keep the two files side by side.
 

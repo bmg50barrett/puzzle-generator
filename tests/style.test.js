@@ -26,7 +26,7 @@ if (fs.existsSync(path.join(original, 'aeldara.css'))) {
 const html = fs.readFileSync(path.join(here, 'index.html'), 'utf8');
 const head = html.slice(0, html.indexOf('</head>'));
 if (!head.includes('href="aeldara.css"') || !head.includes('src="aeldara.js"')) fail('index.html should load aeldara.css and aeldara.js in the <head>');
-if (!/<a data-tool="puzzle"[^>]*aria-current="page">Puzzle Generator<\/a>/.test(html)) fail('the top bar should mark the Puzzle Generator as the page you are on');
+if (!/<a data-tool="puzzle"[^>]*aria-current="page">Puzzle Maker<\/a>/.test(html)) fail('the top bar should mark the Puzzle Maker as the page you are on');
 if (/Duckweed.s Puzzle/.test(html)) fail('the tool is named without "Duckweed\'s"');
 const own = (html.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
 const colors = own.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) || [];

@@ -2,7 +2,7 @@
 
 A one-page random puzzle generator for D&D 5.5e. Open `index.html` in a browser. The tables and roll rules are in `puzzle.js`, which the page loads; keep the two files side by side.
 
-The page is in the house style of Duckweed's D&D Tools, shared with [Dungeon Drafter](https://github.com/bmg50barrett/Dungeon-Maker), the [Encounter Roller](https://github.com/bmg50barrett/duckweeds-encounter-roller) and the [Loot Generator](https://github.com/bmg50barrett/Loot-Generator). `aeldara.css`, `aeldara.js` and `fonts/` are copies of Dungeon-Maker's originals; change them there and copy them here.
+Live at https://puzzle.duckweed.dev/. The page is in the house style of Duckweed's D&D Tools, shared with [Dungeon Drafter](https://github.com/bmg50barrett/Dungeon-Maker), the [Encounter Roller](https://github.com/bmg50barrett/duckweeds-encounter-roller) and the [Loot Generator](https://github.com/bmg50barrett/Loot-Generator). `aeldara.css`, `aeldara.js` and `fonts/` are copies of Dungeon-Maker's originals; change them there and copy them here.
 
 ## What it makes
 

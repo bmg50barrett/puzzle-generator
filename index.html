@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puzzle Generator</title>
+<!-- the house style shared by Duckweed's D&D Tools: fonts in fonts/, both themes, the top bar (a copy of Dungeon-Maker's) -->
+<link rel="stylesheet" href="aeldara.css">
+<script src="aeldara.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font-family: var(--font-text); font-size: 17px; line-height: 1.4; color: var(--ink); background: var(--stock); -webkit-font-smoothing: antialiased; }
+  .hidden { display: none !important; }
+
+  /* two panes, like the other tools: the settings on the left, the puzzle in the double gold frame on the right */
+  .app { display: grid; grid-template-columns: 440px minmax(0, 1fr); min-height: calc(100vh - var(--suite-bar)); }
+  .settings { display: flex; flex-direction: column; gap: 20px; padding: 24px 28px; background: var(--paper); border-right: 1px solid var(--tint); }
+  .stage { padding: 24px 28px; background: var(--paper); }
+
+  h1 { margin: 0; padding: 0; white-space: nowrap; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1.1; color: var(--heading); }
+  h2 { margin: 0 0 12px; padding-bottom: 6px; font-family: var(--font-display); font-weight: 400; font-size: 24px; color: var(--heading); border-bottom: var(--stroke-section) solid var(--gold); }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+  .grid .wide { grid-column: 1 / -1; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+  select, input[type=number] {
+    width: 100%; height: var(--tap); margin: 0; padding: 0 12px; font: inherit; font-weight: 400; color: var(--ink);
+    background: var(--field); border: 1px solid var(--write-in);
+  }
+  select {
+    appearance: none; -webkit-appearance: none; padding-right: 30px;
+    background-image: linear-gradient(135deg, transparent 50%, var(--heading) 50%), linear-gradient(225deg, transparent 50%, var(--heading) 50%);
+    background-position: right 16px center, right 11px center; background-size: 5px 5px; background-repeat: no-repeat;
+  }
+  select option { color: var(--ink); background: var(--paper); }
+  /* a setting another one has taken over (what lies behind it, once the puzzle is a chokepoint): the house's locked look */
+  .locked select { color: var(--muted); background-color: var(--locked); border-color: color-mix(in srgb, var(--wine) 45%, var(--write-in)); cursor: not-allowed; }
+  label.field.locked { color: var(--muted); cursor: not-allowed; }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* options: chips with the gold diamond, like the other tools */
+  .options-label { margin: 0 0 6px; font-weight: 600; }
+  .checks { display: flex; flex-direction: column; gap: 8px; }
+  label.check { position: relative; display: block; cursor: pointer; }
+  label.check input { position: absolute; opacity: 0; pointer-events: none; }
+  label.check span { display: flex; align-items: center; gap: 10px; height: var(--tap); padding: 0 12px; color: var(--muted); border: 1px solid var(--write-in); }
+  label.check span::before { content: '\25C6'; font-size: 12px; color: var(--write-in); }
+  label.check:hover span { background: var(--tint); }
+  label.check input:checked + span { color: var(--heading); font-weight: 600; background: var(--tint2); border-color: var(--wine); }
+  label.check input:checked + span::before { color: var(--gold); }
+  label.check input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .hint { margin: 0; font-family: var(--font-fell); font-style: italic; font-size: 16px; color: var(--muted); }
+
+  button.click { width: 100%; height: var(--tap); margin: 0; font-family: var(--font-display); font-size: 20px; color: var(--on-fill); background: var(--fill); border: 1px solid var(--fill); cursor: pointer; }
+  button.click:hover { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+  button.small, button.outline {
+    height: var(--tap); margin: 0; padding: 0 14px; font: inherit; font-size: 16px; color: var(--ink); background: transparent; border: 1px solid var(--write-in); cursor: pointer; white-space: nowrap;
+  }
+  button.small:hover, button.outline:hover { background: var(--tint); }
+  button.outline { font-family: var(--font-display); font-size: 19px; color: var(--heading); border-color: var(--wine); }
+
+  /* the output: a page in a double gold frame */
+  .frame { height: 100%; border: var(--stroke-frame-outer) solid var(--gold); padding: var(--space-frame-inset); }
+  .sheet { min-height: 100%; padding: 28px 36px; background: var(--sheet); border: var(--stroke-frame-inner) solid var(--gold); display: flex; flex-direction: column; gap: 6px; }
+  .sheet-top { display: flex; align-items: flex-end; flex-wrap: wrap; justify-content: space-between; gap: 12px 16px; margin: 0 0 6px; padding-bottom: 8px; border-bottom: var(--stroke-chapter) solid var(--gold); }
+  .sheet-top button.click { width: auto; padding: 0 24px; }
+  .result { flex: 1; display: flex; flex-direction: column; gap: 6px; max-width: 900px; }
+  .empty-sheet { margin: auto; max-width: 440px; text-align: center; font-family: var(--font-fell); font-style: italic; color: var(--muted); }
+  .res-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; padding-bottom: 8px; border-bottom: var(--stroke-section) solid var(--gold); }
+  .res-title { margin: 0; padding: 0; border: 0; font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1.1; color: var(--heading); }
+  .meta { margin: 0; font-family: var(--font-fell); font-style: italic; color: var(--muted); }
+  .room { margin: 8px 0 0; font-family: var(--font-fell); font-size: 18px; }
+
+  /* the if/then, the heart of the puzzle: two lines, each led by a gold diamond word */
+  .ifthen { margin: 12px 0 4px; padding: 14px 18px; background: var(--quote-fill); border-top: var(--stroke-section) solid var(--gold); border-bottom: var(--stroke-section) solid var(--gold); }
+  .ifthen p { margin: 0; font-size: 18px; }
+  .ifthen p + p { margin-top: 6px; }
+  .ifthen b { font-family: var(--font-display); font-weight: 400; font-size: 21px; color: var(--heading); }
+  .ifthen b::before { content: '\25C6'; margin-right: 8px; font-size: 13px; color: var(--gold); vertical-align: 2px; }
+  .fact { margin: 8px 0 0; font-size: 16px; color: var(--muted); }
+  .fact strong { color: var(--heading); font-weight: 600; }
+
+  h3 { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 18px 0 6px; padding-bottom: 4px; font-family: var(--font-display); font-weight: 400; font-size: 24px; color: var(--heading); border-bottom: var(--stroke-section) solid var(--gold); }
+  h3 .sub { margin-right: auto; font-family: var(--font-fell); font-style: italic; font-size: 16px; color: var(--muted); }
+  h3 button.small { height: 34px; margin-bottom: 2px; }
+  ul.list, ol.list { margin: 0; padding: 0; list-style: none; }
+  ul.list li, ol.list li { padding: 8px 10px; }
+  ul.list li:nth-child(odd), ol.list li:nth-child(odd) { background: var(--tint2); }
+  .tag { display: block; font-family: var(--font-display); font-size: 16px; color: var(--heading); }
+  .tag small { font-family: var(--font-fell); font-style: italic; font-size: 15px; color: var(--muted); }
+  ol.list { counter-reset: way; }
+  ol.list li { counter-increment: way; }
+  ol.list li::before { content: counter(way) '. '; font-family: var(--font-display); color: var(--heading); }
+  p.body { margin: 4px 0; }
+  a.tool { font-weight: 600; color: var(--heading); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+  a.tool:hover { color: var(--ink); }
+  .gaps { margin-top: 14px; padding: 10px 14px; font-size: 16px; background: var(--tint2); border-top: var(--stroke-section) solid var(--gold); border-bottom: var(--stroke-section) solid var(--gold); }
+  .roll { color: var(--muted); font-size: 15px; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: auto; padding-top: 16px; border-top: var(--stroke-section) solid var(--gold); }
+  .controls .roll { margin-left: auto; }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .settings { border-right: 0; border-bottom: 1px solid var(--tint); }
+    .stage { padding: 16px; }
+    .sheet { padding: 20px 18px; }
+  }
+  @media print {
+    .settings { display: none; }
+    .app { display: block; }
+    .frame { border: 0; padding: 0; }
+    .controls, h3 button.small, .sheet-top button { display: none; }
+  }
+</style>
+</head>
+<body>
+<!-- the top bar, the same in all the tools (aeldara.css, aeldara.js) -->
+<header class="suite-bar">
+  <span class="suite-name">Duckweed's D&amp;D Tools</span>
+  <nav class="suite-nav" aria-label="The tools">
+    <a data-tool="drafter" href="https://dungeon.duckweed.dev/">Dungeon Drafter</a>
+    <a data-tool="roller" href="https://encounter.duckweed.dev/dist/">Encounter Roller</a>
+    <a data-tool="loot" href="https://loot.duckweed.dev/">Loot Generator</a>
+    <a data-tool="puzzle" href="./" aria-current="page">Puzzle Generator</a>
+  </nav>
+  <div class="suite-theme" role="group" aria-label="Theme">
+    <button type="button" data-theme-choice="parchment" aria-pressed="true">Parchment</button>
+    <button type="button" data-theme-choice="dark" aria-pressed="false">Lamplight</button>
+  </div>
+</header>
+<div class="app">
+  <aside class="settings">
+    <section>
+      <h2>Puzzle</h2>
+      <div class="grid">
+        <label class="field"><span>Party level<button type="button" class="info" aria-controls="levelTip" aria-expanded="false" aria-label="About Party level">i</button></span>
+          <input type="number" id="level" min="1" max="20" value="3" aria-describedby="levelTip"></label>
+        <label class="field"><span>Chances<button type="button" class="info" aria-controls="chancesTip" aria-expanded="false" aria-label="About Chances">i</button></span>
+          <select id="chances" aria-describedby="chancesTip">
+            <option value="2">2 tries</option>
+            <option value="3" selected>3 tries</option>
+            <option value="4">4 tries</option>
+            <option value="5">5 tries</option>
+          </select></label>
+        <label class="field wide">Setting
+          <select id="setting"></select></label>
+        <label class="field wide">Mechanism
+          <select id="mechanism"></select></label>
+        <label class="field wide" id="rewardField"><span>Behind it<button type="button" class="info" aria-controls="rewardTip" aria-expanded="false" aria-label="About Behind it">i</button></span>
+          <select id="reward" aria-describedby="rewardTip"></select></label>
+      </div>
+    </section>
+
+    <section>
+      <p class="options-label">Options <button type="button" class="info" aria-controls="chokeTip" aria-expanded="false" aria-label="About Chokepoint">i</button></p>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="chokepoint" aria-describedby="chokeTip"><span>Chokepoint: the party must get through</span></label>
+      </div>
+    </section>
+    <p class="hint">Simple if/then puzzles for now: if the party does this, then that happens. Puzzles with several steps come later.</p>
+
+    <p class="info-tip" id="levelTip" role="tooltip">Sets the hint and bypass DCs and how hard a wrong try hits.</p>
+    <p class="info-tip" id="chancesTip" role="tooltip">How many wrong tries the party gets. The room shows them (candles, lamps, runes), so the players can see how many are left. Each wrong try hurts a little, and when they are gone the puzzle ends in a setback, never a dead end.</p>
+    <p class="info-tip" id="rewardTip" role="tooltip"></p>
+    <p class="info-tip" id="chokeTip" role="tooltip">Turn this on when the party must get past this puzzle for the adventure to go on. The puzzle then gets <b>three ways through</b>, and running out of chances still lets the party on, at a cost.</p>
+  </aside>
+
+  <main class="stage">
+    <div class="frame">
+      <div class="sheet">
+        <div class="sheet-top">
+          <h1>Puzzle Generator</h1>
+          <button type="button" class="click" id="go">Roll Puzzle</button>
+        </div>
+        <div class="result" id="result" aria-live="polite">
+          <p class="empty-sheet">Set the puzzle on the left and roll. You get the room, the if/then, three clues to hand out, hints, and what happens when the party runs out of chances.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="puzzle.js"></script>
+<script>
+// The tables and roll rules live in puzzle.js (also usable without this page). This script is the page.
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const LOOT_URL = 'https://loot.duckweed.dev/';
+const ROLLER_URL = 'https://encounter.duckweed.dev/dist/';
+let last = null;
+
+// the dropdowns, from the tables
+function options(sel, first, entries) {
+  sel.innerHTML = `<option value="any">${first}</option>` + entries.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('');
+}
+options($('setting'), 'Any setting', Object.entries(Puzzle.SETTINGS).map(([k, s]) => [k, s.label]));
+options($('mechanism'), 'Any mechanism', Puzzle.MECHANISMS.map(m => [m.id, m.name]));
+options($('reward'), 'Any (loot, shortcut, lore, route or boon)', Object.entries(Puzzle.REWARDS).map(([k, r]) => [k, r.label]));
+
+function readParams() {
+  return { level: $('level').value, chances: $('chances').value, setting: $('setting').value, mechanism: $('mechanism').value,
+    reward: $('reward').value, chokepoint: $('chokepoint').checked };
+}
+function applyParams(p) {
+  $('level').value = p.level; $('chances').value = p.chances; $('setting').value = p.setting; $('mechanism').value = p.mechanism;
+  $('reward').value = p.reward; $('chokepoint').checked = p.chokepoint; lockReward();
+}
+// A chokepoint guards the way on, not a bonus, so "Behind it" does nothing then: grey it out (its tip says why).
+function lockReward() {
+  const locked = $('chokepoint').checked;
+  $('reward').disabled = locked;
+  $('rewardField').classList.toggle('locked', locked);
+  $('rewardTip').textContent = locked
+    ? 'A chokepoint guards the way on, so nothing else is behind it. Turn Chokepoint off to pick a bonus.'
+    : 'What the party gets for solving it. A puzzle that is not a chokepoint always guards a bonus, never the only way on.';
+}
+$('chokepoint').addEventListener('change', lockReward);
+
+// ---------- puzzle links ----------
+let ownHash = '';
+function show(o, push) {
+  last = o; render();
+  if (location.hash !== o.link) { ownHash = o.link; push ? history.pushState(null, '', o.link) : history.replaceState(null, '', o.link); }
+}
+function rollNew() { show(Puzzle.roll(readParams()), true); }
+function rerollPart(part) { show(Puzzle.reroll(last, part), false); }
+function loadFromHash() {
+  if (!location.hash || location.hash === ownHash) return false;
+  const opts = Puzzle.parseLink(location.hash);
+  if (!opts) return false;
+  const o = Puzzle.roll(opts);
+  o.oldLink = opts.oldLink;
+  applyParams(o.p);
+  ownHash = location.hash; last = o; render();
+  return true;
+}
+function flash(id, text, back) { $(id).textContent = text; setTimeout(() => { $(id).textContent = back; }, 1500); }
+function copyLink() { navigator.clipboard.writeText(location.href).then(() => flash('copyLink', 'Link copied', 'Copy puzzle link')); }
+function copyMarkdown() { navigator.clipboard.writeText(Puzzle.markdown(last, location.href)).then(() => flash('copy', 'Copied', 'Copy for Obsidian')); }
+
+// ---------- output ----------
+const toolLinks = s => esc(s)
+  .replace('Loot Generator', `<a class="tool" href="${LOOT_URL}" target="_blank" rel="noopener">Loot Generator</a>`)
+  .replace('Encounter Roller', `<a class="tool" href="${ROLLER_URL}" target="_blank" rel="noopener">Encounter Roller</a>`);
+const rerollBtn = part => `<button type="button" class="small" data-part="${part}" title="Roll this part again; the rest stays">Reroll</button>`;
+
+function render() {
+  const o = last, s = o.steps[0];
+  let h = `<div class="res-head"><h2 class="res-title">${esc(o.title)}</h2>
+    <p class="meta">${esc(o.settingLabel)} &middot; Party level ${o.p.level}${o.p.chokepoint ? ' &middot; Chokepoint' : ` &middot; ${esc(o.reward.label)}`}</p></div>`;
+  h += `<p class="room">${esc(s.room)}</p>`;
+  h += `<div class="ifthen"><p><b>If</b> ${esc(s.if)},</p><p><b>Then</b> ${esc(s.then)}</p></div>`;
+  h += `<p class="fact"><strong>Why it is fair.</strong> ${esc(s.fact)}</p>`;
+
+  h += `<h3>Clues <span class="sub">give all three; the players work out the rest</span>${rerollBtn('clues')}</h3><ul class="list">`;
+  for (const c of s.clues) h += `<li><span class="tag">${esc(c.label)} <small>${esc(c.where)}</small></span>${esc(c.text)}</li>`;
+  h += `</ul>`;
+
+  h += `<h3>Hints <span class="sub">for a party that is stuck</span></h3><ul class="list">`;
+  for (const x of s.hints) h += `<li><span class="tag">DC ${x.dc} ${esc(x.skill)}</span>${esc(x.text)}</li>`;
+  h += `</ul>`;
+
+  h += `<h3>Chances <span class="sub">${o.chances.count} wrong tries</span></h3>`;
+  h += `<p class="body">${esc(o.chances.shown)} ${esc(o.chances.wrong)}</p>`;
+  h += `<p class="body"><strong>Wrong tries in the room:</strong> ${s.decoys.map(esc).join('; ')}.</p>`;
+  h += `<h3>When the chances run out ${rerollBtn('failure')}</h3><p class="body">${toolLinks(o.failure)}</p>`;
+
+  if (o.ways) {
+    h += `<h3>Three ways through <span class="sub">this is a chokepoint</span>${rerollBtn('bypass')}</h3><ol class="list">`;
+    for (const w of o.ways) h += `<li>${toolLinks(w)}</li>`;
+    h += `</ol>`;
+  }
+  h += `<h3>Ways round <span class="sub">they work, at a cost</span>${o.ways ? '' : rerollBtn('bypass')}</h3><ul class="list">`;
+  for (const b of o.bypasses) h += `<li>${toolLinks(b)}</li>`;
+  h += `</ul>`;
+
+  if (!o.ways) {
+    h += `<h3>Behind it <span class="sub">${esc(o.reward.label)}</span>${rerollBtn('reward')}</h3>`;
+    h += `<p class="body">${esc(o.reward.text)}${o.reward.note ? ' ' + toolLinks(o.reward.note) : ''}</p>`;
+  }
+  if (o.oldLink) h += `<div class="gaps">This link was made with an older version of the app. The tables have changed since, so this may not match the original puzzle.</div>`;
+  h += `<div class="controls"><button class="outline" id="copy">Copy for Obsidian</button><button class="outline" id="copyLink">Copy puzzle link</button><button class="outline" id="print">Print</button><span class="roll">Puzzle ${esc(o.seed)}</span></div>`;
+  $('result').innerHTML = h;
+  $('copy').onclick = copyMarkdown; $('copyLink').onclick = copyLink; $('print').onclick = () => window.print();
+  document.querySelectorAll('[data-part]').forEach(b => { b.onclick = () => rerollPart(b.dataset.part); });
+}
+
+$('go').onclick = rollNew;
+lockReward();
+loadFromHash();
+window.addEventListener('hashchange', loadFromHash);
+window.addEventListener('popstate', loadFromHash);
+</script>
+</body>
+</html>

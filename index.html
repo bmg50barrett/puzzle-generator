@@ -222,6 +222,7 @@ $('chokepoint').addEventListener('change', lockReward);
 let ownHash = '';
 function show(o, push) {
   last = o; render();
+  if (push && window.Aeldara) Aeldara.reveal($('result')); // (a whole new output fades in, a section at a time; a reroll does not)
   if (location.hash !== o.link) { ownHash = o.link; push ? history.pushState(null, '', o.link) : history.replaceState(null, '', o.link); }
 }
 function rollNew() { show(Puzzle.roll(readParams()), true); }
@@ -233,7 +234,7 @@ function loadFromHash() {
   const o = Puzzle.roll(opts);
   o.oldLink = opts.oldLink;
   applyParams(o.p);
-  ownHash = location.hash; last = o; render();
+  ownHash = location.hash; last = o; render(); if (window.Aeldara) Aeldara.reveal($('result'));
   return true;
 }
 function flash(id, text, back) { $(id).textContent = text; setTimeout(() => { $(id).textContent = back; }, 1500); }
